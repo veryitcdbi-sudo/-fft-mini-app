@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b10">
+<title>FFT Mini App</title>
+<style>
+:root{--bg:#0b0b10;--panel:#171720;--gold:#e8bd68;--muted:#aaa6b2;--line:#393440}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:15px Arial,sans-serif}
+.app{max-width:480px;margin:auto;min-height:100vh;padding:18px 15px 100px}
+header{text-align:center;padding:10px 0 18px}header h1{margin:0;color:var(--gold);letter-spacing:4px;font-size:28px}header p{color:var(--muted);margin:7px 0 0}
+.balance,.panel,.tile{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.balance{border-color:#8b6c38;text-align:center}.balance small{color:var(--muted)}.balance strong{display:block;color:var(--gold);font-size:27px;margin-top:7px}
+h2{font-size:19px;color:var(--gold);margin:22px 2px 12px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.tile{min-height:90px;text-align:left;color:#fff;font-size:16px;font-weight:bold;cursor:pointer}.tile span{display:block;color:var(--muted);font-size:12px;font-weight:normal;margin-top:8px}
+button,input,select{font:inherit}button{cursor:pointer}.btn{width:100%;border:0;border-radius:11px;padding:14px;background:linear-gradient(100deg,#b8893c,#f3d68c);color:#17120a;font-weight:bold;margin-top:12px}.btn:disabled{opacity:.45;cursor:not-allowed}
+input,select{width:100%;padding:13px;border-radius:10px;border:1px solid #554b40;background:#0e0e14;color:#fff;margin-top:7px}
+label{display:block;color:#d8c9a8;margin-top:13px;font-size:13px}
+.hidden{display:none!important}.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(480px,100%);display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:10px;background:#121119;border-top:1px solid var(--line);z-index:5}
+.nav button{border:1px solid #393440;background:#211f29;color:#ddd;border-radius:10px;padding:12px 3px;font-size:12px}.nav button.active{border-color:var(--gold);color:var(--gold)}
+.wheel-wrap{width:min(82vw,330px);margin:22px auto;position:relative}.pointer{position:absolute;z-index:2;top:-9px;left:50%;transform:translateX(-50%);border-left:13px solid transparent;border-right:13px solid transparent;border-top:25px solid var(--gold)}
+.wheel{width:100%;aspect-ratio:1;border-radius:50%;border:6px solid var(--gold);background:conic-gradient(#e44750 0 40deg,#347be9 40deg 80deg,#e44750 80deg 120deg,#347be9 120deg 160deg,#20b878 160deg 200deg,#e44750 200deg 240deg,#347be9 240deg 280deg,#e44750 280deg 320deg,#347be9 320deg 360deg);transition:transform 4s cubic-bezier(.12,.75,.15,1);box-shadow:0 0 24px #000}
+.wheel-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:65px;height:65px;border-radius:50%;display:grid;place-items:center;background:#17151d;border:4px solid var(--gold);color:var(--gold);font-weight:bold}
+.colors{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px}.pick{padding:12px 4px;border:2px solid transparent;border-radius:9px;color:white;font-weight:bold}.pick.sel{border-color:#fff}.red{background:#d83c49}.blue{background:#2869d4}.green{background:#159b65}
+.status{text-align:center;color:var(--gold);min-height:38px;margin-top:12px;line-height:1.5}.statrow{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}.back{background:none;border:1px solid var(--line);color:var(--gold);padding:9px 13px;border-radius:9px}
+.cellgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:15px}.cell{aspect-ratio:1;border:1px solid #65553a;border-radius:8px;background:#24212c;color:#fff;font-size:20px}
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1>FFT</h1><p>FREE VIRTUAL POINTS ARCADE</p></header>
+<section id="profile">
+<div class="balance"><small>ভার্চুয়াল পয়েন্ট ব্যালেন্স</small><strong id="balance">10,000</strong></div>
+<h2>প্রোফাইল</h2>
+<div class="panel">
+<div class="statrow"><span>অ্যাকাউন্ট</span><b>ডেমো প্রোফাইল</b></div>
+<div class="statrow"><span>ভেরিফিকেশন</span><b>ডেমো</b></div>
+<div class="statrow"><span>রেফারেল পয়েন্ট</span><b>0</b></div>
+<p class="muted">এটি একটি ফ্রন্টএন্ড ডেমো। কোনো বাস্তব টাকা, জমা বা উত্তোলন নেই।</p>
+</div>
+<h2>দ্রুত প্রবেশ</h2><div class="grid">
+<button class="tile" onclick="show('games')">🎮 Games<span>গেম খেলুন</span></button>
+<button class="tile" onclick="show('wallet')">👛 Wallet<span>পয়েন্টের হিসাব</span></button>
+</div>
+</section>
+
+<section id="games" class="hidden">
+<h2>Games</h2><div class="grid">
+<button class="tile" onclick="openGame('wheel')">🎡 Color Wheel<span>৯টি সেগমেন্ট · অটো রাউন্ড</span></button>
+<button class="tile" onclick="openGame('aviator')">✈️ Aviator<span>ডেমো মাল্টিপ্লায়ার</span></button>
+<button class="tile" onclick="openGame('mines')">💣 Mines<span>৫×৫ ডেমো বোর্ড</span></button>
+</div>
+</section>
+
+<section id="wheelPage" class="hidden">
+<button class="back" onclick="show('games')">← Games</button><h2>Color Wheel</h2>
+<div class="panel"><div class="statrow"><span>পরের অটো রাউন্ড</span><b id="countdown">15s</b></div><div class="statrow"><span>রাউন্ড</span><b id="round">1</b></div>
+<div class="wheel-wrap"><div class="pointer"></div><div class="wheel" id="wheel"></div><div class="wheel-center">FFT</div></div>
+<label>আপনার পছন্দ</label><div class="colors">
+<button class="pick red sel" data-pick="Red">RED<br>2.1x</button><button class="pick blue" data-pick="Blue">BLUE<br>2.1x</button><button class="pick green" data-pick="Green">GREEN<br>9x</button>
+</div>
+<label>Amount (ভার্চুয়াল পয়েন্ট)</label><input id="wheelAmount" type="number" min="100" max="30000" step="100" value="1000">
+<button class="btn" id="placeBet">এই রাউন্ডে পয়েন্ট যোগ করুন</button>
+<div class="status" id="wheelStatus">রাউন্ড শুরু হওয়ার আগে পছন্দ ও পরিমাণ নির্বাচন করুন।</div>
+<p class="muted">প্রতি ১৫ সেকেন্ডে ডেমো অটো-রাউন্ড। রাউন্ড চলার সময় নতুন এন্ট্রি নেওয়া হবে না। অ্যাপ বন্ধ করলেও এই ডেমো সার্ভার-সাইডে চলবে না।</p></div>
+</section>
+
+<section id="aviatorPage" class="hidden">
+<button class="back" onclick="show('games')">← Games</button><h2>Aviator Demo</h2><div class="panel">
+<div class="balance"><small>Multiplier</small><strong id="multi">1.00x</strong></div>
+<label>পয়েন্ট পরিমাণ</label><input id="aviAmount" type="number" min="100" max="30000" value="500">
+<button class="btn" id="aviStart">ডেমো শুরু</button><button class="btn" id="aviClaim" disabled>Claim</button><div class="status" id="aviStatus">শুধু ভার্চুয়াল পয়েন্টে পরীক্ষা করুন।</div>
+</div></section>
+
+<section id="minesPage" class="hidden">
+<button class="back" onclick="show('games')">← Games</button><h2>Mines Demo</h2><div class="panel">
+<label>Mine সংখ্যা</label><select id="mineCount"><option>3</option><option>5</option><option>7</option><option>10</option></select>
+<label>পয়েন্ট পরিমাণ</label><input id="mineAmount" type="number" min="100" max="30000" value="500">
+<button class="btn" id="mineStart">নতুন রাউন্ড</button><div class="cellgrid" id="cells"></div><button class="btn" id="mineClaim" disabled>Claim demo points</button><div class="status" id="mineStatus">নতুন রাউন্ড শুরু করুন।</div>
+</div></section>
+
+<section id="wallet" class="hidden">
+<h2>Wallet</h2><div class="balance"><small>বর্তমান ভার্চুয়াল পয়েন্ট</small><strong id="walletBalance">10,000</strong></div>
+<div class="panel"><h3>সাম্প্রতিক হিসাব</h3><div id="history" class="muted">এখনো কোনো লেনদেন নেই।</div><p class="muted">পয়েন্টের কোনো নগদ মূল্য নেই; জমা বা উত্তোলন করা যায় না।</p></div>
+</section>
+
+<section id="spin" class="hidden"><h2>Spin</h2><div class="panel"><p class="muted">আলাদা Spin অপশন বন্ধ রাখা হয়েছে। Color Wheel-এর রাউন্ড স্বয়ংক্রিয়ভাবে চলে।</p></div></section>
+</div>
+<nav class="nav">
+<button class="active" data-page="profile">Profile</button><button data-page="games">Games</button><button data-page="spin">Spin</button><button data-page="wallet">Wallet</button>
+</nav>
+<script>
+let balance=10000,history=[],selected='Red',round=1,count=15,entry=null,roundBusy=false,rotation=0;
+const $=id=>document.getElementById(id);
+function fmt(n){return Math.floor(n).toLocaleString('en-US')}
+function updateBalance(){$('balance').textContent=fmt(balance);$('walletBalance').textContent=fmt(balance)}
+function log(msg){history.unshift(msg);$('history').innerHTML=history.slice(0,8).map(x=>'<div class="statrow">'+x+'</div>').join('')}
+function show(page){document.querySelectorAll('main section').forEach(x=>x.classList.add('hidden'));['profile','games','wheelPage','aviatorPage','minesPage','wallet','spin'].forEach(id=>$(id).classList.add('hidden'));$(page).classList.remove('hidden');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page))}
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>show(b.dataset.page));
+function openGame(g){show(g==='wheel'?'wheelPage':g==='aviator'?'aviatorPage':'minesPage')}
+document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{if(roundBusy||entry)return;selected=b.dataset.pick;document.querySelectorAll('[data-pick]').forEach(x=>x.classList.toggle('sel',x===b))});
+$('placeBet').onclick=()=>{let n=Number($('wheelAmount').value);if(roundBusy||entry)return $('wheelStatus').textContent='এই রাউন্ডের এন্ট্রি বন্ধ।';if(!Number.isInteger(n)||n<100||n>30000)return $('wheelStatus').textContent='১০০–৩০,০০০ পয়েন্ট দিন।';if(n>balance)return $('wheelStatus').textContent='পর্যাপ্ত পয়েন্ট নেই।';balance-=n;updateBalance();entry={amount:n,color:selected};$('wheelStatus').textContent=fmt(n)+' পয়েন্ট '+selected+'-এ যোগ হয়েছে।';$('placeBet').disabled=true;log('রাউন্ড '+round+': '+fmt(n)+' পয়েন্ট এন্ট্রি')};
+function autoRound(){roundBusy=true;$('wheelStatus').textContent='রাউন্ড চলছে…';const segments=['Red','Blue','Red','Blue','Green','Red','Blue','Red','Blue'];const idx=Math.floor(Math.random()*9),outcome=segments[idx];const center=idx*40+20,target=(360-center+360)%360;rotation+=2160+((target-(rotation%360)+360)%360);$('wheel').style.transform=`rotate(${rotation}deg)`;
+setTimeout(()=>{if(entry){if(entry.color===outcome){let prize=Math.floor(entry.amount*(outcome==='Green'?9:2.1));balance+=prize;updateBalance();$('wheelStatus').textContent='ফলাফল '+outcome+' — জিতেছেন '+fmt(prize)+' ভার্চুয়াল পয়েন্ট।';log('জয়: +'+fmt(prize)+' পয়েন্ট')}else{$('wheelStatus').textContent='ফলাফল '+outcome+' — এই রাউন্ডে জয় হয়নি।';log('রাউন্ড '+round+': জয় হয়নি')}}else $('wheelStatus').textContent='ফলাফল: '+outcome+'। কোনো এন্ট্রি ছিল না।';entry=null;round++;$('round').textContent=round;roundBusy=false;$('placeBet').disabled=false;},4100)}
+setInterval(()=>{if(!roundBusy){count--;if(count<=0){count=15;autoRound()}$('countdown').textContent=count+'s'}},1000);
+
+// Aviator is a simple non-wagering demo; claim is a practice score only.
+let aviTimer=null,aviRunning=false,aviValue=1,aviStake=0;
+$('aviStart').onclick=()=>{if(aviRunning)return;let n=Number($('aviAmount').value);if(!Number.isInteger(n)||n<100||n>30000||n>balance)return $('aviStatus').textContent='পয়েন্টের পরিমাণ সঠিক নয়।';balance-=n;updateBalance();aviStake=n;aviValue=1;aviRunning=true;$('aviStart').disabled=true;$('aviClaim').disabled=false;$('aviStatus').textContent='Multiplier বাড়ছে…';aviTimer=setInterval(()=>{aviValue+=.03+Math.random()*.05;$('multi').textContent=aviValue.toFixed(2)+'x';if(Math.random()<.012){clearInterval(aviTimer);aviRunning=false;$('aviClaim').disabled=true;$('aviStart').disabled=false;$('aviStatus').textContent='ডেমো রাউন্ড শেষ।';aviStake=0}},150)};
+$('aviClaim').onclick=()=>{if(!aviRunning)return;clearInterval(aviTimer);aviRunning=false;let p=Math.floor(aviStake*aviValue);balance+=p;updateBalance();log('Aviator ডেমো: +'+fmt(p));$('aviStatus').textContent='Claim: '+fmt(p)+' ভার্চুয়াল পয়েন্ট';aviStake=0;$('aviClaim').disabled=true;$('aviStart').disabled=false};
+
+// Mines practice board; revealed safe cells allow a demo claim.
+let mineSet=new Set(),opened=0,mineStake=0,mineActive=false;
+$('mineStart').onclick=()=>{let n=Number($('mineAmount').value),m=Number($('mineCount').value);if(!Number.isInteger(n)||n<100||n>30000||n>balance)return $('mineStatus').textContent='পয়েন্টের পরিমাণ সঠিক নয়।';balance-=n;updateBalance();mineStake=n;mineSet=new Set();while(mineSet.size<m)mineSet.add(Math.floor(Math.random()*25));opened=0;mineActive=true;$('mineClaim').disabled=true;$('mineStatus').textContent='কমপক্ষে একটি ঘর খুলে Claim করুন।';$('cells').innerHTML='';for(let i=0;i<25;i++){let b=document.createElement('button');b.className='cell';b.textContent='?';b.onclick=()=>{if(!mineActive||b.disabled)return;b.disabled=true;if(mineSet.has(i)){b.textContent='💣';mineActive=false;$('mineClaim').disabled=true;$('mineStatus').textContent='Mine! এই ডেমো রাউন্ড শেষ।';$('cells').querySelectorAll('button').forEach((x,j)=>{if(mineSet.has(j))x.textContent='💣';x.disabled=true});mineStake=0}else{b.textContent='💎';opened++;$('mineClaim').disabled=false;$('mineStatus').textContent=opened+'টি নিরাপদ ঘর খোলা হয়েছে।'}};$('cells').appendChild(b)}};
+$('mineClaim').onclick=()=>{if(!mineActive||opened<1)return;let reward=Math.floor(mineStake*(1+opened*.12));balance+=reward;updateBalance();log('Mines ডেমো: +'+fmt(reward));mineActive=false;mineStake=0;$('mineClaim').disabled=true;$('mineStatus').textContent='Claim হয়েছে: '+fmt(reward)+' ভার্চুয়াল পয়েন্ট।'};
+updateBalance();
+</script>
+</body></html>
